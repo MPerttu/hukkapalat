@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hukkapala-järjestelmä</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --success-color: #27ae60;
+            --danger-color: #e74c3c;
+            --bg-color: #f8f9fa;
+        }
+
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: var(--bg-color); }
+        .container { max-width: 600px; margin: 20px auto; padding: 20px; }
+        
+        /* Kirjautumissivu */
+        #login-screen { text-align: center; margin-top: 100px; }
+        .role-btn { padding: 20px 40px; margin: 10px; font-size: 18px; cursor: pointer; border-radius: 8px; border: none; background: var(--primary-color); color: white; }
+        
+        /* Käyttöliittymän elementit */
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        h1 { color: var(--primary-color); text-align: center; }
+        
+        .admin-only { display: none; } /* Piilotetaan oletuksena */
+        
+        input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; }
+        button.main-btn { width: 100%; padding: 15px; background: var(--success-color); color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        
+        .kortti { background: white; border-left: 6px solid var(--success-color); padding: 15px; margin-bottom: 10px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .poista-btn { background: var(--danger-color); color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; }
+        
+        .logout-link { display: block; text-align: center; margin-top: 20px; color: #666; cursor: pointer; text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="login-screen">
+        <h1>Valitse rooli</h1>
+        <button class="role-btn" onclick="login('myyja')">Myyjä (Luku)</button>
+        <button class="role-btn" onclick="login('varasto')">Varasto (Muokkaus)</button>
+    </div>
+
+    <div id="main-app" style="display: none;">
+        <h1 id="user-title">Hukkapala-lista</h1>
+        
+        <div id="admin-section" class="admin-only card">
+            <h3>Lisää uusi tuote</h3>
+            <input type="text" id="materiaali" placeholder="Tuotekoodi">
+            <input type="text" id="mitat" placeholder="Nimi/Koko">
+            <input type="text" id="pituus" placeholder="Pituus (mm)">
+            <input type="number" id="maara" placeholder="Määrä (kpl)">
+            <button class="main-btn" onclick="lisaaTuote()">LISÄÄ VARASTOON</button>
+        </div>
+
+        <div id="tuote-lista">
+            <p style="text-align:center;">Ladataan...</p>
+        </div>
+
+        <span class="logout-link" onclick="location.reload()">Kirjaudu ulos / Vaihda käyttäjää</span>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getDatabase, ref, push, onValue, remove } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+    const firebaseConfig = {
+        databaseURL: "https://hukkapalat-a4afb-default-rtdb.europe-west1.firebasedatabase.app"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const tuoteRef = ref(db, 'hukkapalat');
+    
+    let userRole = '';
+    let viimeisinData = null; // Tallennetaan data muistiin, jotta lista voidaan piirtää heti uudelleen
+
+    // KIRJAUTUMINEN
+    window.login = function(role) {
+        if (role === 'varasto') {
+            const salasana = prompt("Anna varaston salasana:");
+            if (salasana === "varasto123") {
+                userRole = 'varasto';
+                document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'block');
+            } else {
+                alert("Väärä salasana!");
+                return;
+            }
+        } else {
+            userRole = 'myyja';
+        }
+
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('main-app').style.display = 'block';
+        document.getElementById('user-title').innerText = (userRole === 'varasto') ? "Varastonhallinta" : "Myyntilista";
+        
+        // TÄMÄ ON TÄRKEÄ: Piirretään lista heti uudelleen oikeilla oikeuksilla
+        paivitaNaytto(viimeisinData);
+    }
+
+    // LISÄÄMINEN
+    window.lisaaTuote = function() {
+        const mat = document.getElementById('materiaali').value;
+        const pit = document.getElementById('pituus').value;
+        const mit = document.getElementById('mitat').value;
+        const kpl = document.getElementById('maara').value;
+
+        if(mat && pit && mit && kpl) {
+            push(tuoteRef, { materiaali: mat, pituus: pit, mitat: mit, maara: kpl });
+            document.getElementById('materiaali').value = '';
+            document.getElementById('pituus').value = '';
+            document.getElementById('mitat').value = '';
+            document.getElementById('maara').value = '';
+        }
+    }
+
+    // POISTAMINEN
+    window.poistaTuote = function(id) {
+        if(confirm("Poistetaanko rivi?")) {
+            remove(ref(db, 'hukkapalat/' + id));
+        }
+    }
+
+    // KUUNNELLAAN TIETOKANTAA
+    onValue(tuoteRef, (snapshot) => {
+        viimeisinData = snapshot.val(); // Tallennetaan data talteen
+        paivitaNaytto(viimeisinData);
+    });
+
+    // TOIMINTO JOKA PIIRTÄÄ LISTAN
+    function paivitaNaytto(data) {
+        const lista = document.getElementById('tuote-lista');
+        if (!lista) return;
+        
+        lista.innerHTML = "";
+        
+        if (data) {
+            Object.keys(data).reverse().forEach(key => {
+                const t = data[key];
+                const nimi = t.tuotekoodi || t.materiaali || "Nimetön";
+                
+                // Poistonappi näkyy vain jos userRole on 'varasto'
+                const poistaNappi = (userRole === 'varasto') ? 
+                    `<button class="poista-btn" onclick="poistaTuote('${key}')">Poista</button>` : '';
+                
+                lista.innerHTML += `
+                    <div class="kortti">
+                        <div>
+                            <strong>${nimi}</strong><br>
+                            ${t.pituus}mm | ${t.mitat} | ${t.maara}kpl
+                        </div>
+                        ${poistaNappi}
+                    </div>
+                `;
+            });
+        } else {
+            lista.innerHTML = "<p style='text-align:center;'>Varasto on tyhjä.</p>";
+        }
+    }
+</script>
+</body>
+</html>
