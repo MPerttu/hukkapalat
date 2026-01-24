@@ -3,60 +3,111 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hukkapala-järjestelmä</title>
+    <title>Hartman - Hukkapalahallinta</title>
     <style>
         :root {
-            --primary-color: #2c3e50;
-            --success-color: #27ae60;
-            --danger-color: #e74c3c;
-            --bg-color: #f8f9fa;
+            --hartman-blue: #0056a3;
+            --hartman-yellow: #ffc20e;
+            --hartman-dark: #212121;
+            --bg-color: #f4f4f4;
+            --white: #ffffff;
         }
 
-        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: var(--bg-color); }
-        .container { max-width: 600px; margin: 20px auto; padding: 20px; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; background: var(--bg-color); color: var(--hartman-dark); }
         
-        /* Kirjautumissivu */
-        #login-screen { text-align: center; margin-top: 100px; }
-        .role-btn { padding: 20px 40px; margin: 10px; font-size: 18px; cursor: pointer; border-radius: 8px; border: none; background: var(--primary-color); color: white; }
+        header {
+            background-color: var(--hartman-blue);
+            padding: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 32px;
+            text-transform: uppercase;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .container { max-width: 700px; margin: 20px auto; padding: 0 15px; }
+
+        /* Kirjautuminen */
+        #login-screen { text-align: center; margin-top: 50px; }
+        .role-btn { 
+            padding: 20px; width: 100%; max-width: 300px; margin: 10px; 
+            font-size: 18px; font-weight: bold; cursor: pointer; 
+            border: 2px solid var(--hartman-blue); background: var(--white); color: var(--hartman-blue);
+        }
+        .role-btn:hover { background: var(--hartman-blue); color: white; }
+
+        /* Kortit */
+        .card { 
+            background: var(--white); padding: 20px; border-radius: 0; 
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 20px;
+            border-top: 4px solid var(--hartman-blue);
+        }
+
+        .admin-only { display: none; }
         
-        /* Käyttöliittymän elementit */
-        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 20px; }
-        h1 { color: var(--primary-color); text-align: center; }
+        input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ccc; box-sizing: border-box; font-size: 16px; }
         
-        .admin-only { display: none; } /* Piilotetaan oletuksena */
+        button.main-btn { 
+            width: 100%; padding: 15px; background: var(--hartman-blue); color: white; 
+            border: none; font-weight: bold; cursor: pointer; text-transform: uppercase;
+        }
+
+        /* Tuotelista */
+        .kortti { 
+            background: var(--white); border: 1px solid #ddd; padding: 15px; 
+            margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; 
+        }
         
-        input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; }
-        button.main-btn { width: 100%; padding: 15px; background: var(--success-color); color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
-        
-        .kortti { background: white; border-left: 6px solid var(--success-color); padding: 15px; margin-bottom: 10px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
-        .poista-btn { background: var(--danger-color); color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; }
-        
-        .logout-link { display: block; text-align: center; margin-top: 20px; color: #666; cursor: pointer; text-decoration: underline; }
+        .mitta-badge {
+            background: var(--hartman-yellow); padding: 2px 8px;
+            font-weight: bold; font-size: 0.9em; margin-right: 5px;
+        }
+
+        /* Määrän säätöpainikkeet */
+        .maara-controls { display: flex; align-items: center; gap: 10px; }
+        .plus-miinus-btn { 
+            background: var(--white); border: 2px solid var(--hartman-blue); 
+            color: var(--hartman-blue); font-weight: bold; width: 35px; height: 35px; 
+            cursor: pointer; border-radius: 4px; font-size: 20px; line-height: 1;
+        }
+        .plus-miinus-btn:active { background: var(--hartman-blue); color: white; }
+
+        .poista-btn { background: #f8f8f8; color: #999; border: 1px solid #ddd; padding: 8px; cursor: pointer; margin-left: 10px; }
+        .poista-btn:hover { background: #ff4444; color: white; }
+
+        .logout-link { display: block; text-align: center; margin: 20px; color: #666; cursor: pointer; font-size: 0.9em; }
     </style>
 </head>
 <body>
 
+<img src="logo.svg" alt="Description of the image">    
+<header>HARTMAN - Hukkapalahallinta</header>
+
 <div class="container">
     <div id="login-screen">
-        <h1>Valitse rooli</h1>
-        <button class="role-btn" onclick="login('myyja')">Myyjä (Luku)</button>
-        <button class="role-btn" onclick="login('varasto')">Varasto (Muokkaus)</button>
+        <button class="role-btn" onclick="login('myyja')">MYYJÄ (Luku)</button>
+        <button class="role-btn" onclick="login('varasto')">VARASTO (Päivitys)</button>
     </div>
 
     <div id="main-app" style="display: none;">
-        <h1 id="user-title">Hukkapala-lista</h1>
-        
         <div id="admin-section" class="admin-only card">
-            <h3>Lisää uusi tuote</h3>
-            <input type="text" id="materiaali" placeholder="Tuotekoodi">
-            <input type="text" id="mitat" placeholder="Nimi/Koko">
+            <h3>LISÄÄ UUSI HUKKAPALA</h3>
+            <input type="text" id="materiaali" placeholder="Tuotekoodi / Materiaali">
+            <input type="text" id="mitat" placeholder="Koko (esim. 48x147)">
             <input type="text" id="pituus" placeholder="Pituus (mm)">
             <input type="number" id="maara" placeholder="Määrä (kpl)">
             <button class="main-btn" onclick="lisaaTuote()">LISÄÄ VARASTOON</button>
         </div>
 
+        <div class="card">
+            <input type="text" id="hakukentta" placeholder="🔍 Etsi materiaalia tai kokoa..." oninput="suodataLista()">
+        </div>
+
         <div id="tuote-lista">
-            <p style="text-align:center;">Ladataan...</p>
+            <p style="text-align:center;">Ladataan varastoa...</p>
         </div>
 
         <span class="logout-link" onclick="location.reload()">Kirjaudu ulos / Vaihda käyttäjää</span>
@@ -65,7 +116,7 @@
 
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-    import { getDatabase, ref, push, onValue, remove } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+    import { getDatabase, ref, push, onValue, remove, update } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
 
     const firebaseConfig = {
         databaseURL: "https://hukkapalat-a4afb-default-rtdb.europe-west1.firebasedatabase.app"
@@ -76,88 +127,99 @@
     const tuoteRef = ref(db, 'hukkapalat');
     
     let userRole = '';
-    let viimeisinData = null; // Tallennetaan data muistiin, jotta lista voidaan piirtää heti uudelleen
+    let viimeisinData = null;
 
-    // KIRJAUTUMINEN
     window.login = function(role) {
         if (role === 'varasto') {
-            const salasana = prompt("Anna varaston salasana:");
+            const salasana = prompt("Varaston salasana:");
             if (salasana === "varasto123") {
                 userRole = 'varasto';
                 document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'block');
-            } else {
-                alert("Väärä salasana!");
-                return;
-            }
-        } else {
-            userRole = 'myyja';
-        }
+            } else { alert("Väärä salasana!"); return; }
+        } else { userRole = 'myyja'; }
 
         document.getElementById('login-screen').style.display = 'none';
         document.getElementById('main-app').style.display = 'block';
-        document.getElementById('user-title').innerText = (userRole === 'varasto') ? "Varastonhallinta" : "Myyntilista";
-        
-        // TÄMÄ ON TÄRKEÄ: Piirretään lista heti uudelleen oikeilla oikeuksilla
         paivitaNaytto(viimeisinData);
     }
 
-    // LISÄÄMINEN
     window.lisaaTuote = function() {
         const mat = document.getElementById('materiaali').value;
         const pit = document.getElementById('pituus').value;
         const mit = document.getElementById('mitat').value;
-        const kpl = document.getElementById('maara').value;
+        const kpl = parseInt(document.getElementById('maara').value);
 
         if(mat && pit && mit && kpl) {
             push(tuoteRef, { materiaali: mat, pituus: pit, mitat: mit, maara: kpl });
-            document.getElementById('materiaali').value = '';
-            document.getElementById('pituus').value = '';
-            document.getElementById('mitat').value = '';
-            document.getElementById('maara').value = '';
+            document.querySelectorAll('input').forEach(i => i.id !== 'hakukentta' ? i.value = '' : null);
         }
     }
 
-    // POISTAMINEN
+    window.muutaMaaraa = function(id, muutos) {
+        const tuote = viimeisinData[id];
+        const uusiMaara = parseInt(tuote.maara) + muutos;
+        
+        if (uusiMaara >= 0) {
+            update(ref(db, 'hukkapalat/' + id), { maara: uusiMaara });
+        }
+    }
+
     window.poistaTuote = function(id) {
-        if(confirm("Poistetaanko rivi?")) {
+        if(confirm("Poistetaanko tuote listalta kokonaan?")) {
             remove(ref(db, 'hukkapalat/' + id));
         }
     }
 
-    // KUUNNELLAAN TIETOKANTAA
+    window.suodataLista = function() {
+        const haku = document.getElementById('hakukentta').value.toLowerCase();
+        paivitaNaytto(viimeisinData, haku);
+    }
+
     onValue(tuoteRef, (snapshot) => {
-        viimeisinData = snapshot.val(); // Tallennetaan data talteen
-        paivitaNaytto(viimeisinData);
+        viimeisinData = snapshot.val();
+        suodataLista();
     });
 
-    // TOIMINTO JOKA PIIRTÄÄ LISTAN
-    function paivitaNaytto(data) {
+    function paivitaNaytto(data, filtteri = "") {
         const lista = document.getElementById('tuote-lista');
         if (!lista) return;
-        
         lista.innerHTML = "";
         
         if (data) {
             Object.keys(data).reverse().forEach(key => {
                 const t = data[key];
-                const nimi = t.tuotekoodi || t.materiaali || "Nimetön";
-                
-                // Poistonappi näkyy vain jos userRole on 'varasto'
-                const poistaNappi = (userRole === 'varasto') ? 
-                    `<button class="poista-btn" onclick="poistaTuote('${key}')">Poista</button>` : '';
-                
-                lista.innerHTML += `
-                    <div class="kortti">
-                        <div>
-                            <strong>${nimi}</strong><br>
-                            ${t.pituus}mm | ${t.mitat} | ${t.maara}kpl
+                const hakuTeksti = `${t.materiaali} ${t.pituus} ${t.mitat}`.toLowerCase();
+                if (filtteri && !hakuTeksti.includes(filtteri)) return;
+
+                // Varaston hallintatyökalut
+                let hallintaElementit = '';
+                if (userRole === 'varasto') {
+                    hallintaElementit = `
+                        <div class="maara-controls">
+                            <button class="plus-miinus-btn" onclick="muutaMaaraa('${key}', -1)">-</button>
+                            <strong>${t.maara} kpl</strong>
+                            <button class="plus-miinus-btn" onclick="muutaMaaraa('${key}', 1)">+</button>
+                            <button class="poista-btn" onclick="poistaTuote('${key}')">✖</button>
                         </div>
-                        ${poistaNappi}
+                    `;
+                } else {
+                    hallintaElementit = `<strong>${t.maara} kpl</strong>`;
+                }
+                
+                const nollaTyyli = (t.maara <= 0) ? 'opacity: 0.5; background: #eee;' : '';
+
+                lista.innerHTML += `
+                    <div class="kortti" style="${nollaTyyli}">
+                        <div>
+                            <strong style="color:var(--hartman-blue); font-size: 1.1em;">${t.materiaali}</strong><br>
+                            <span class="mitta-badge">${t.pituus} mm</span> ${t.mitat}
+                        </div>
+                        ${hallintaElementit}
                     </div>
                 `;
             });
         } else {
-            lista.innerHTML = "<p style='text-align:center;'>Varasto on tyhjä.</p>";
+            lista.innerHTML = "<p style='text-align:center;'>Ei löytynyt tuotteita.</p>";
         }
     }
 </script>
