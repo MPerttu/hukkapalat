@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="fi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hartman - SahausOptimoija PRO</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+      :root {
+        --hartman-blue: #0056a3;
+        --hartman-yellow: #ffc20e;
+        --hartman-dark: #1e293b;
+        --bg-color: #f1f5f9;
+        --white: #ffffff;
+        --border: #e2e8f0;
+      }
+
+      body {
+        font-family: "Segoe UI", system-ui, sans-serif;
+        margin: 0;
+        background: var(--bg-color);
+        color: var(--hartman-dark);
+      }
+
+      header {
+        background-color: var(--hartman-blue);
+        padding: 30px 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: bold;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        text-align: center;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .header-title {
+        font-size: 20px;
+        text-transform: uppercase;
+        margin-top: 10px;
+      }
+
+      .container {
+        max-width: 900px;
+        margin: 20px auto;
+        padding: 0 15px;
+      }
+
+      /* Navigointinappi sovelluksen yläreunaan */
+      .top-nav {
+        display: flex;
+        justify-content: flex-start;
+        margin-bottom: 15px;
+      }
+      .back-nav-btn {
+        background: #475569;
+        color: white;
+        border: none;
+        padding: 8px 15px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: bold;
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        text-decoration: none;
+      }
+      .back-nav-btn:hover {
+        background: #334155;
+      }
+
+      .card {
+        background: var(--white);
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        margin-bottom: 20px;
+        border-top: 5px solid var(--hartman-blue);
+      }
+
+      .setup-grid {
+        display: grid;
+        grid-template-columns: 1.8fr 1fr;
+        gap: 20px;
+      }
+      @media (max-width: 600px) {
+        .setup-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .config-inputs {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin-bottom: 15px;
+      }
+      label {
+        display: block;
+        font-weight: bold;
+        font-size: 0.8rem;
+        margin-bottom: 5px;
+        color: #64748b;
+      }
+
+      input {
+        width: 100%;
+        padding: 12px;
+        margin: 4px 0;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        box-sizing: border-box;
+        font-size: 16px;
+      }
+
+      .manual-add {
+        display: grid;
+        grid-template-columns: 1fr 0.5fr auto;
+        gap: 10px;
+        align-items: flex-end;
+      }
+
+      button.action-btn {
+        width: 100%;
+        padding: 12px;
+        background: var(--hartman-blue);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: bold;
+        cursor: pointer;
+        text-transform: uppercase;
+        font-size: 0.9rem;
+      }
+
+      .drop-zone {
+        border: 3px dashed #cbd5e1;
+        padding: 25px;
+        text-align: center;
+        border-radius: 12px;
+        background: #f8fafc;
+        cursor: pointer;
+        margin-bottom: 25px;
+      }
+
+      .piece-manager {
+        margin-bottom: 25px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+        background: white;
+      }
+      .piece-header {
+        background: #f8fafc;
+        padding: 12px 15px;
+        font-weight: bold;
+        border-bottom: 1px solid var(--border);
+      }
+      .piece-row {
+        display: grid;
+        grid-template-columns: 30px 1fr 1fr 80px auto;
+        gap: 15px;
+        align-items: center;
+        padding: 10px 15px;
+        border-bottom: 1px solid #f1f5f9;
+      }
+      .color-dot {
+        width: 18px;
+        height: 18px;
+        border-radius: 4px;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .stat-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        gap: 10px;
+        margin-bottom: 25px;
+      }
+      .stat-card {
+        background: white;
+        border: 1px solid var(--border);
+        padding: 15px;
+        border-radius: 10px;
+        text-align: center;
+      }
+      .stat-card b {
+        display: block;
+        font-size: 1.1rem;
+        color: var(--hartman-blue);
+        margin-top: 5px;
+      }
+
+      .salko-box {
+        border: 1px solid var(--border);
+        padding: 20px;
+        border-radius: 12px;
+        margin-bottom: 25px;
+        background: #fff;
+        page-break-inside: avoid;
+      }
+      .salko-info {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 1rem;
+        margin-bottom: 12px;
+      }
+
+      .visual-bar {
+        height: 40px;
+        background: #e5e7eb !important;
+        border-radius: 6px;
+        display: flex;
+        overflow: hidden;
+        margin: 10px 0;
+        border: 1px solid #64748b;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .bar-part {
+        height: 100%;
+        border-right: 2px solid #ffffff;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .bar-part:last-child {
+        border-right: none;
+      }
+
+      .cut-list {
+        margin-top: 20px;
+        padding-top: 15px;
+        border-top: 2px solid #f1f5f9;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+      }
+      .cut-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: bold;
+        background: #ffffff !important;
+        padding: 8px 14px;
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        font-size: 1.05rem;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .cut-color {
+        width: 14px;
+        height: 14px;
+        border-radius: 4px;
+        border: 1px solid rgba(0, 0, 0, 0.2);
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      @media print {
+        .no-print {
+          display: none !important;
+        }
+        body {
+          background: white;
+          padding: 0;
+        }
+        .container {
+          max-width: 100%;
+          margin: 0;
+        }
+        .salko-box {
+          border: 2px solid #333;
+          margin-bottom: 40px;
+        }
+        * {
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <img
+        src="logo.svg"
+        alt="Hartman Logo"
+        style="height: 50px; width: auto"
+      />
+      <div class="header-title">SahausOptimoija PRO</div>
+    </header>
+
+    <div class="container">
+      <div class="no-print">
+        <div class="top-nav">
+          <a href="index.html" class="back-nav-btn">← TAKAISIN VALIKKOON</a>
+        </div>
+
+        <div class="setup-grid">
+          <div class="card">
+            <div class="config-inputs">
+              <div>
+                <label>Salko (mm)</label
+                ><input
+                  type="number"
+                  id="L"
+                  value="6000"
+                  oninput="recalculate()"
+                />
+              </div>
+              <div>
+                <label>Terä (mm)</label
+                ><input
+                  type="number"
+                  id="K"
+                  value="3"
+                  oninput="recalculate()"
+                />
+              </div>
+              <div>
+                <label>Hukka (mm)</label
+                ><input
+                  type="number"
+                  id="W"
+                  value="60"
+                  oninput="recalculate()"
+                />
+              </div>
+            </div>
+            <div class="manual-add">
+              <div>
+                <label>Pituus</label
+                ><input type="number" id="manualP" placeholder="mm" />
+              </div>
+              <div>
+                <label>Kpl</label
+                ><input type="number" id="manualQty" value="1" />
+              </div>
+              <button class="action-btn" onclick="addManual()">Lisää</button>
+            </div>
+          </div>
+          <div
+            class="card"
+            style="
+              display: flex;
+              flex-direction: column;
+              justify-content: center;
+              align-items: center;
+              border-top-color: #94a3b8;
+            "
+          >
+            <button
+              class="action-btn"
+              style="background: #ef4444; margin-bottom: 10px"
+              onclick="clearAll()"
+            >
+              Tyhjennä
+            </button>
+            <div style="font-size: 0.9rem; font-weight: bold">
+              Osia: <span id="countDisplay">0</span> kpl
+            </div>
+          </div>
+        </div>
+
+        <div
+          class="drop-zone"
+          onclick="document.getElementById('fileIn').click()"
+        >
+          <strong>KLIKKAA TÄSTÄ JA LATAA EXCEL</strong>
+          <input
+            type="file"
+            id="fileIn"
+            style="display: none"
+            onchange="loadExcel(this)"
+          />
+        </div>
+
+        <div class="piece-manager" id="manager" style="display: none">
+          <div class="piece-header">Mittalista</div>
+          <div id="pieceRows"></div>
+        </div>
+      </div>
+
+      <div id="summary" class="stat-grid" style="display: none"></div>
+      <div id="results"></div>
+
+      <button
+        class="no-print action-btn"
+        style="background: #475569; margin-top: 20px"
+        onclick="window.print()"
+      >
+        🖨 TULOSTA SAHAUSLISTA
+      </button>
+    </div>
+
+    <script>
+      let dataStore = {};
+
+      function getColor(p) {
+        const hue = (p * 137.5) % 360;
+        return `hsl(${hue}, 75%, 45%)`;
+      }
+
+      function addManual() {
+        const p = parseFloat(document.getElementById("manualP").value);
+        const q = parseInt(document.getElementById("manualQty").value);
+        if (p > 10 && q > 0) {
+          dataStore[p] = (dataStore[p] || 0) + q;
+          document.getElementById("manualP").value = "";
+          recalculate();
+        }
+      }
+
+      function updateQty(p, newQty) {
+        const q = parseInt(newQty);
+        if (isNaN(q) || q <= 0) delete dataStore[p];
+        else dataStore[p] = q;
+        recalculate();
+      }
+
+      function removeRow(p) {
+        delete dataStore[p];
+        recalculate();
+      }
+
+      function clearAll() {
+        if (confirm("Tyhjennetäänkö lista?")) {
+          dataStore = {};
+          recalculate();
+        }
+      }
+
+      function loadExcel(input) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, { type: "array" });
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {
+            header: 1,
+          });
+          rows.forEach((r) =>
+            r.forEach((s) => {
+              let p = parseFloat(s);
+              if (!isNaN(p) && p > 10) dataStore[p] = (dataStore[p] || 0) + 1;
+            }),
+          );
+          recalculate();
+        };
+        reader.readAsArrayBuffer(input.files[0]);
+      }
+
+      function recalculate() {
+        const keys = Object.keys(dataStore)
+          .map(Number)
+          .sort((a, b) => b - a);
+        let totalCount = 0;
+        document.getElementById("pieceRows").innerHTML = keys
+          .map((p) => {
+            totalCount += dataStore[p];
+            return `<div class="piece-row">
+                <div class="color-dot" style="background: ${getColor(p)}"></div>
+                <span><b>${p} mm</b></span>
+                <span>Määrä:</span>
+                <input type="number" class="qty-input" value="${dataStore[p]}" oninput="updateQty(${p}, this.value)">
+                <button onclick="removeRow(${p})" style="background:none; border:none; color:#ef4444; cursor:pointer; font-weight:bold;">✖</button>
+            </div>`;
+          })
+          .join("");
+
+        document.getElementById("countDisplay").innerText = totalCount;
+        document.getElementById("manager").style.display =
+          totalCount > 0 ? "block" : "none";
+
+        if (totalCount === 0) {
+          document.getElementById("summary").style.display = "none";
+          document.getElementById("results").innerHTML = "";
+          return;
+        }
+
+        let flatList = [];
+        keys.forEach((p) => {
+          for (let i = 0; i < dataStore[p]; i++) flatList.push(p);
+        });
+
+        const L = parseFloat(document.getElementById("L").value);
+        const K = parseFloat(document.getElementById("K").value);
+        const W = parseFloat(document.getElementById("W").value);
+
+        let salkot = [];
+        flatList.forEach((pala) => {
+          let loytyi = false;
+          for (let s of salkot) {
+            let currentUsed = s.reduce((a, b) => a + b, 0) + s.length * K;
+            if (
+              L - (currentUsed + pala) >= 0 &&
+              (L - (currentUsed + pala) === 0 || L - (currentUsed + pala) >= W)
+            ) {
+              s.push(pala);
+              loytyi = true;
+              break;
+            }
+          }
+          if (!loytyi) salkot.push([pala]);
+        });
+
+        renderResults(salkot, L, K, flatList);
+      }
+
+      function renderResults(salkot, L, K, flatList) {
+        document.getElementById("summary").style.display = "grid";
+        let summaPalatYht = flatList.reduce((a, b) => a + b, 0);
+        document.getElementById("summary").innerHTML = `
+            <div class="stat-card">Salkoja<b>${salkot.length} kpl</b></div>
+            <div class="stat-card">Osia<b>${flatList.length} kpl</b></div>
+            <div class="stat-card">Sahattu<b>${summaPalatYht} mm</b></div>
+            <div class="stat-card">Hukka<b>${salkot.length * L - summaPalatYht} mm</b></div>
+            <div class="stat-card">Käyttö<b>${((summaPalatYht / (salkot.length * L)) * 100).toFixed(1)}%</b></div>`;
+
+        let niput = {};
+        salkot.forEach((s) => {
+          let key = s.join("-");
+          niput[key] = niput[key] || { p: s, n: 0 };
+          niput[key].n++;
+        });
+
+        document.getElementById("results").innerHTML =
+          "<h2 style='color:var(--hartman-blue); text-align:center;'>SAHAUSOHJE</h2>" +
+          Object.values(niput)
+            .map((g) => {
+              let osienSumma = g.p.reduce((a, b) => a + b, 0);
+              let kaytettyYhteensa = osienSumma + (g.p.length - 1) * K;
+              let counts = {};
+              g.p.forEach((x) => (counts[x] = (counts[x] || 0) + 1));
+              let uniqueP = [...new Set(g.p)];
+
+              return `<div class="salko-box">
+                <div class="salko-info">
+                    <b>${g.n} kpl x Salko</b>
+                    <span>Sahattu: <b style="color:var(--hartman-blue)">${kaytettyYhteensa.toFixed(0)} mm</b></span>
+                    <span>Hukka: <b>${(L - kaytettyYhteensa).toFixed(0)} mm</b></span>
+                </div>
+                <div class="visual-bar">
+                    ${g.p.map((p) => `<div class="bar-part" style="width:${(p / L) * 100}%; background: ${getColor(p)} !important;"></div>`).join("")}
+                </div>
+                <div class="cut-list">
+                    ${uniqueP
+                      .map(
+                        (p) => `
+                        <div class="cut-item">
+                            <div class="cut-color" style="background:${getColor(p)} !important;"></div>
+                            ${counts[p]} kpl x ${p} mm
+                        </div>
+                    `,
+                      )
+                      .join("")}
+                </div>
+            </div>`;
+            })
+            .join("");
+      }
+    </script>
+  </body>
+</html>
