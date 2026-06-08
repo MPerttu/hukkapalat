@@ -174,7 +174,6 @@
         font-size: 1.2rem;
       }
 
-      /* Uusi navigointinappi sovelluksen sisällä */
       .top-nav {
         display: flex;
         justify-content: space-between;
@@ -198,16 +197,10 @@
   </head>
   <body>
     <header>
-      <img
-        src="logo.svg"
-        alt="Hartman Logo"
-        style="height: 50px; width: auto"
-      />
       <div class="header-title">Hukkapalahallinta</div>
     </header>
 
     <div class="container">
-      <!-- PÄÄVALIKKO -->
       <div id="login-screen">
         <div class="nav-grid">
           <button class="btn-main" onclick="login('myyja')">
@@ -233,10 +226,17 @@
               <span>Luo sahausohje</span>
             </div>
           </a>
+
+          <button class="btn-main" onclick="showToimitusvarmuus()">
+            <div class="icon">📈</div>
+            <div class="text-content">
+              <strong>TOIMITUSVARMUUS</strong>
+              <span>Seuraa toimitusten onnistumista</span>
+            </div>
+          </button>
         </div>
       </div>
 
-      <!-- SOVELLUSNÄKYMÄ -->
       <div id="main-app" style="display: none">
         <div class="top-nav">
           <button class="back-nav-btn" onclick="goBack()">
@@ -323,18 +323,18 @@
             .querySelectorAll(".admin-only")
             .forEach((el) => (el.style.display = "none"));
         }
-
         document.getElementById("role-tag").innerText = "Tila: " + userRole;
         document.getElementById("login-screen").style.display = "none";
         document.getElementById("main-app").style.display = "block";
         paivitaNaytto(viimeisinData);
       };
 
-      // Uusi takaisin-toiminto
       window.goBack = function () {
         document.getElementById("main-app").style.display = "none";
         document.getElementById("login-screen").style.display = "block";
         userRole = "";
+        document.getElementById("hakukentta").value = "";
+        suodataLista();
       };
 
       window.lisaaTuote = function () {
@@ -358,15 +358,13 @@
       window.muutaMaaraa = function (id, muutos) {
         const tuote = viimeisinData[id];
         const uusiMaara = parseInt(tuote.maara) + muutos;
-        if (uusiMaara >= 0) {
+        if (uusiMaara >= 0)
           update(ref(db, "hukkapalat/" + id), { maara: uusiMaara });
-        }
       };
 
       window.poistaTuote = function (id) {
-        if (confirm("Poistetaanko tuote listalta kokonaan?")) {
+        if (confirm("Poistetaanko tuote listalta kokonaan?"))
           remove(ref(db, "hukkapalat/" + id));
-        }
       };
 
       window.suodataLista = function () {
@@ -394,25 +392,18 @@
 
               let hallinta =
                 userRole === "varasto"
-                  ? `
-                    <div class="maara-controls">
-                        <button class="plus-miinus-btn" onclick="muutaMaaraa('${key}', -1)">-</button>
-                        <strong style="min-width: 30px; text-align:center;">${t.maara}</strong>
-                        <button class="plus-miinus-btn" onclick="muutaMaaraa('${key}', 1)">+</button>
-                        <button class="poista-btn" onclick="poistaTuote('${key}')">✖</button>
-                    </div>`
+                  ? `<div class="maara-controls"><button class="plus-miinus-btn" onclick="muutaMaaraa('${key}', -1)">-</button><strong style="min-width: 30px; text-align:center;">${t.maara}</strong><button class="plus-miinus-btn" onclick="muutaMaaraa('${key}', 1)">+</button><button class="poista-btn" onclick="poistaTuote('${key}')">✖</button></div>`
                   : `<strong style="color:var(--hartman-blue); font-size:1.2rem;">${t.maara} kpl</strong>`;
 
-              const nollaTyyli = t.maara <= 0 ? "opacity: 0.4;" : "";
-              lista.innerHTML += `
-                    <div class="kortti" style="${nollaTyyli}">
-                        <div><strong style="color:var(--hartman-blue); font-size: 1.1em;">${t.materiaali}</strong><br>
-                        <div style="margin-top: 5px;"><span class="mitta-badge">${t.pituus} mm</span> <span style="color:#64748b; font-weight:bold;">${t.mitat}</span></div></div>
-                        ${hallinta}
-                    </div>`;
+              lista.innerHTML += `<div class="kortti" style="${t.maara <= 0 ? "opacity: 0.4;" : ""}"><div><strong style="color:var(--hartman-blue); font-size: 1.1em;">${t.materiaali}</strong><br><div style="margin-top: 5px;"><span class="mitta-badge">${t.pituus} mm</span> <span style="color:#64748b; font-weight:bold;">${t.mitat}</span></div></div>${hallinta}</div>`;
             });
         }
       }
+
+      // Ohjaa raportti-sivulle
+      window.showToimitusvarmuus = function () {
+        window.location.href = "raportti.html";
+      };
     </script>
   </body>
 </html>

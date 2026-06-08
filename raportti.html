@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="fi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Hartman - Raportointi</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+      :root {
+        --hartman-blue: #0056a3;
+      }
+      body {
+        font-family: "Segoe UI", sans-serif;
+        background: #f1f5f9;
+        padding: 20px;
+      }
+
+      /* Navigointinappi-tyyli */
+      .top-nav {
+        margin-bottom: 20px;
+      }
+      .back-nav-btn {
+        background: #475569;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .card {
+        background: white;
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        margin-bottom: 20px;
+        border-top: 5px solid var(--hartman-blue);
+      }
+      .btn-action {
+        background: var(--hartman-blue);
+        color: white;
+        padding: 15px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: bold;
+        border: none;
+        font-size: 1rem;
+        margin-right: 10px;
+      }
+      .btn-template {
+        background: #64748b;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+        font-size: 0.9rem;
+        table-layout: fixed;
+      }
+      th,
+      td {
+        border: 1px solid #e2e8f0;
+        padding: 10px;
+        text-align: left;
+        overflow: hidden;
+      }
+      th {
+        background: #f8fafc;
+      }
+      .stats-box {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: var(--hartman-blue);
+        margin-bottom: 10px;
+      }
+      .ok {
+        background-color: #dcfce7;
+        color: #166534;
+        font-weight: bold;
+        text-align: center;
+      }
+      .late {
+        background-color: #fee2e2;
+        color: #991b1b;
+        font-weight: bold;
+        text-align: center;
+      }
+      @media print {
+        .no-print {
+          display: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="top-nav no-print">
+      <button
+        class="back-nav-btn"
+        onclick="window.location.href = 'index.html'"
+      >
+        ← TAKAISIN VALIKKOON
+      </button>
+    </div>
+
+    <div class="card no-print">
+      <h2>Toimitusvarmuuden analyysi</h2>
+      <button class="btn-action btn-template" onclick="lataaPohja()">
+        📥 LATAA ESIMERKKIPOHJA
+      </button>
+      <input
+        type="file"
+        id="upload"
+        accept=".xlsx, .xls, .ods"
+        style="display: none"
+      />
+      <label for="upload" class="btn-action">VALITSE EXCEL-TIEDOSTO</label>
+    </div>
+
+    <div class="card">
+      <div id="stats" class="stats-box">Lataa tiedosto analysoitavaksi...</div>
+      <table id="data-table">
+        <thead>
+          <tr>
+            <th>ASIAKAS</th>
+            <th>PNO</th>
+            <th>EDI</th>
+            <th>TOIMITUS</th>
+            <th>HUOMIO</th>
+            <th>STATUS</th>
+          </tr>
+        </thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+
+    <script>
+      function lataaPohja() {
+        const data = [["ASIAKAS", "PNO", "EDI", "TOIMITUS", "HUOMIO"]];
+        const ws = XLSX.utils.aoa_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Raportti");
+        XLSX.writeFile(wb, "toimitus_pohja.xlsx");
+      }
+
+      const onVapaapaiva = (d) => {
+        const y = d.getFullYear(),
+          m = d.getMonth() + 1,
+          day = d.getDate();
+        if (d.getDay() === 0 || d.getDay() === 6) return true;
+        if (
+          (m === 1 && day === 1) ||
+          (m === 1 && day === 6) ||
+          (m === 5 && day === 1) ||
+          (m === 12 && day === 6) ||
+          (m === 12 && day === 24) ||
+          (m === 12 && day === 25) ||
+          (m === 12 && day === 26)
+        )
+          return true;
+        const a = y % 19,
+          b = Math.floor(y / 100),
+          c = y % 100,
+          d_val = Math.floor(b / 4),
+          e = b % 4,
+          f = Math.floor((b + 8) / 25),
+          g = Math.floor((b - f + 1) / 3),
+          h = (19 * a + b - d_val - g + 15) % 30,
+          i = Math.floor(c / 4),
+          k = c % 4,
+          l = (32 + 2 * e + 2 * i - h - k) % 7,
+          m_val = Math.floor((a + 11 * h + 22 * l) / 451),
+          month = Math.floor((h + l - 7 * m_val + 114) / 31),
+          day_easter = ((h + l - 7 * m_val + 114) % 31) + 1;
+        const easter = new Date(y, month - 1, day_easter),
+          helatorstai = new Date(easter);
+        helatorstai.setDate(easter.getDate() + 39);
+        return (
+          d.toDateString() === easter.toDateString() ||
+          d.toDateString() === helatorstai.toDateString()
+        );
+      };
+
+      const parseDate = (val) => {
+        if (!val) return null;
+        if (val instanceof Date) return val;
+        if (typeof val === "number" && val > 40000 && val < 60000)
+          return new Date((val - 25569) * 86400 * 1000);
+        if (typeof val === "string") {
+          if (val.toLowerCase().includes("tänään")) return new Date();
+          const match = val.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+          if (match) return new Date(match[3], match[2] - 1, match[1]);
+        }
+        return null;
+      };
+
+      document.getElementById("upload").addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: "array" });
+          const json = XLSX.utils.sheet_to_json(
+            workbook.Sheets[workbook.SheetNames[0]],
+          );
+          const body = document.getElementById("table-body");
+          body.innerHTML = "";
+          let ok = 0,
+            total = 0;
+
+          json.forEach((row) => {
+            let ediRaw = parseDate(row["EDI"]);
+            let toimRaw = parseDate(row["TOIMITUS"]);
+            let huomioText = String(row["HUOMIO"] || "");
+            let toimText = String(row["TOIMITUS"] || "");
+
+            if (!toimRaw && toimText.length > 0) {
+              huomioText = toimText + (huomioText ? " | " + huomioText : "");
+              toimRaw = null;
+            }
+
+            const huomioPvm = parseDate(huomioText);
+            let onAjallaan = false;
+            if (ediRaw && toimRaw) {
+              total++;
+              const d1 = new Date(
+                ediRaw.getFullYear(),
+                ediRaw.getMonth(),
+                ediRaw.getDate(),
+              );
+              const d2 = new Date(
+                toimRaw.getFullYear(),
+                toimRaw.getMonth(),
+                toimRaw.getDate(),
+              );
+              let tyopaivat = 0,
+                tarkistus = new Date(d1);
+              while (tarkistus < d2) {
+                tarkistus.setDate(tarkistus.getDate() + 1);
+                if (!onVapaapaiva(tarkistus)) tyopaivat++;
+              }
+              const manuaalinenMyohastyminen =
+                huomioText.toLowerCase().includes("myöhässä") ||
+                huomioText.toLowerCase().includes("jaetaan tänään");
+              const myohastynytHuomio = huomioPvm && huomioPvm > d2;
+              if (
+                !manuaalinenMyohastyminen &&
+                !myohastynytHuomio &&
+                tyopaivat <= 1
+              ) {
+                onAjallaan = true;
+                ok++;
+              }
+            }
+
+            body.innerHTML += `<tr>
+                    <td>${row["ASIAKAS"] || ""}</td>
+                    <td>${row["PNO"] || ""}</td>
+                    <td>${ediRaw ? ediRaw.toLocaleDateString("fi-FI") : row["EDI"] || ""}</td>
+                    <td>${toimRaw ? toimRaw.toLocaleDateString("fi-FI") : ""}</td>
+                    <td>${huomioText}</td>
+                    <td class="${onAjallaan ? "ok" : "late"}">${onAjallaan ? "AJALLAAN" : "MYÖHÄSSÄ"}</td>
+                </tr>`;
+          });
+          document.getElementById("stats").innerText =
+            `Toimitusvarmuus: ${total > 0 ? ((ok / total) * 100).toFixed(1) : 0}% (${ok}/${total} ajallaan)`;
+        };
+        reader.readAsArrayBuffer(file);
+      });
+    </script>
+  </body>
+</html>
